@@ -111,6 +111,8 @@ function drop(){const c=$("bigjar"),n=tally(marks()).n;cancelAnimationFrame(fall
 addEventListener("resize",()=>jars());
 /* ---- the last day: congratulations, fireworks, and what to do with the jar ---- */
 let fw=0,later=false;
+/* once the film has played, keep a copy so it opens at once next time, even without internet */
+const keepFilm=()=>{if(navigator.serviceWorker?.controller&&!keepFilm.on){keepFilm.on=1;setTimeout(()=>fetch("v-film.mp4").catch(()=>{}),3000)}};
 function finale(ask){const D=$("fin");if(D.open||mode!=="app"||!ready&&!ask)return;if(!ask&&(later||real()<LAST||ending()))return;if($("dlg").open)$("dlg").close();const t=tally(marks()),test=before();
   D.innerHTML=`<canvas class="sparks" aria-hidden="true"></canvas><div><h2 id="finh">Congratulations, Akshaya</h2><p>${t.n?`You saved <b>${cash(t.v)}</b> in 2027, ${t.n===N?"and filled every square.":`one square at a time.`}`:"You made it through every day of 2027."}</p><canvas class="jar" role="img" aria-label="Your savings jar"></canvas><p id="finw">Open the jar, or keep it closed and save for next year?</p><div class="row wrap" style="justify-content:center" id="finb"><button class="b p" data-a="end" data-k="open">Open the jar</button><button class="b" data-a="end" data-k="keep">Save for next year</button></div><p style="font-size:1.5rem;font-weight:300">Happy New Year. May 2028 be kind to you.</p><button class="b s" data-a="bye">${test?"Close the preview":"Decide later"}</button></div>`;
   D.showModal();paint(D.querySelector(".jar"),t.n,{dark:true,...poseJar()});fire(D.querySelector(".sparks"))}
@@ -150,11 +152,31 @@ addEventListener("resize",()=>{if(mode==="app")paintSky()});document.addEventLis
 const SEG=7.4,ease=p=>p*p*(3-2*p),clamp=v=>Math.max(0,Math.min(1,v));let ql=0,qn=0,qs=0,lastF=0;
 function quality(now){const d=now-lastF;lastF=now;if(d>400||d<1)return;qs+=d;if(++qn>=14){const a=qs/qn;qn=qs=0;if(a>40&&ql<3){ql++;F.quality(...(phone?[[.72,.34,.45],[.6,.3,.35],[.46,.28,.3]]:[[.8,.38,.8],[.62,.32,.55],[.46,.28,.4]])[ql-1])}}}
 $("segs").innerHTML=REEL.map(()=>"<i><b></b></i>").join("");
-function startFilm(replay){mode="film";cancelAnimationFrame(raf);raf=0;seg=-1;opened1=false;const f=$("film");f.hidden=false;f.className="title";$("app").classList.add("wait");$("app").inert=$("bar").inert=true;$("bar").style.visibility="hidden";$("line").classList.remove("show");$("photo").classList.remove("show");$("veil").style.background="";$("veil").style.opacity=0;scrollTo(0,0);ql=0;strike();doorV=undefined;cv=null;gate=null;$("arch").className="";
+/* the whole film is one file that starts straight away: no waiting between scenes. If the connection fails, the pictures carry the story */
+const LENS=[317,125,125,125,125,125,125,125,125,125,125,149],CUTS=[];{let o=0;for(let i=0;i<LENS.length;i++){o+=LENS[i]-10;CUTS.push(i<11?(o+5)/24:(o+10)/24)}}
+let R=null;const filmName=()=>"v-film",special=()=>sign().trim().toLowerCase()!=="nila"||["door",...REEL.map(d=>d.k)].some(k=>S.items["dream-"+k]?.d3)||!!S.items["dream-door"]?.vid||!!S.items["dream-door"]?.img;
+function reelOn(){const v=$("reel"),n=filmName();v.muted=true;v.poster=n+".jpg";v.style.backgroundImage=`url("${n}.jpg")`;v.src=n+".mp4";v.playbackRate=1;v.classList.add("show");R={v,c:0,at:performance.now(),last:performance.now(),tries:0,pic:false};
+  const me=R;v.onerror=()=>{if(R!==me||me.pic)return;if(me.tries++)return pictures();const c=me.c;fetch(n+".mp4").then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{if(R!==me||me.pic)return;v.src=URL.createObjectURL(new Blob([b],{type:"video/mp4"}));v.onloadedmetadata=()=>{v.onloadedmetadata=null;v.currentTime=c;if(opened1||!still())v.play().catch(()=>{})}}).catch(()=>R===me&&pictures())};
+  if(!still())v.play().catch(()=>{});raf=requestAnimationFrame(frame)}
+function reelOff(){if(!R)return;const v=R.v;R=null;v.onerror=null;v.pause();v.classList.remove("show");v.removeAttribute("src");v.load();$("wait").classList.remove("show");$("photo").classList.remove("over")}
+function pictures(){if(!R||R.pic)return;R.pic=true;R.v.pause();$("wait").classList.remove("show");if(seg>=0)scene(seg,true)}
+function scene(k,again){seg=k;$("film").className="";$("begin").classList.remove("show");const x=dreamOf(REEL[k].k),o=S.items["dream-"+x.k]||{},ph=$("photo"),ln=$("line");
+  cut(cv);cv=o.vid?clip(x.k):null;if(S.items["dream-"+REEL[k+1]?.k]?.vid)clip(REEL[k+1].k);
+  const im=o.img&&!o.vid;ph.classList.toggle("over",!!(im||R.pic));if(im||R.pic){ph.classList.remove("show");ph.style.backgroundImage=`url("${im?pic(x):x.k+".jpg"}")`;void ph.offsetWidth;ph.classList.add("show")}else ph.classList.remove("show");
+  if(again)return;ln.classList.remove("show");setTimeout(()=>{if(seg===k&&mode==="film"){ln.textContent=x.line;ln.classList.toggle("rt",!o.img&&!o.vid&&["work","money","travel","night"].includes(x.k));ln.classList.add("show")}},600)}
+function reel(now){const v=R.v,dt=Math.min(.1,(now-R.at)/1000);if(now-R.at>900)R.last=now;R.at=now;if(R.pic)R.c+=opened1?dt*(seg<0?3:1):0;else{if(v.currentTime!==R.c)R.last=now;R.c=v.currentTime}const c=R.c;
+  if(!opened1){if(c>=7.98&&!v.paused)v.pause();if(c>4.4||now-t0>3500)offer();return}
+  if(!R.pic){const r=seg<0&&c<7.9?2.4:1;if(v.playbackRate!==r)v.playbackRate=r;if(v.paused&&!v.ended&&now-(R.ask||0)>700){R.ask=now;v.play().catch(e=>{if(e.name==="NotAllowedError")pictures()})}$("wait").classList.toggle("show",now-R.last>1200&&!v.ended);if(now-R.last>20000&&!v.ended)return pictures()}
+  if(cv&&!cv.go&&cv.readyState>=2)roll(cv);
+  let k=seg;while(k<REEL.length-1&&c>=CUTS[k+1])k++;if(k!==seg)scene(k);if(seg<0)return;
+  const a=CUTS[seg],z=CUTS[seg+1],q=clamp((c-a)/(z-a));qa("#segs b").forEach((b,i)=>b.style.width=(i<seg?100:i>seg?0:q*100)+"%");
+  if(seg===REEL.length-1){$("veil").style.background="";$("veil").style.opacity=clamp((c-z+.7)/.6);if(c>=z-.06||v.ended&&!R.pic)arrive()}}
+function hop(){if(seg<0)return;if(seg>=REEL.length-1)return arrive();const to=CUTS[seg+1]+.22;if(R.pic)R.c=to;else{const s=R.v.seekable;if(s.length&&s.end(s.length-1)>=to){R.v.currentTime=to;R.last=performance.now()}}}
+function startFilm(replay){mode="film";cancelAnimationFrame(raf);raf=0;seg=-1;opened1=false;const f=$("film");f.hidden=false;f.className="title";$("app").classList.add("wait");$("app").inert=$("bar").inert=true;$("bar").style.visibility="hidden";$("line").classList.remove("show");$("photo").classList.remove("show");$("veil").style.background="";$("veil").style.opacity=0;scrollTo(0,0);ql=0;strike();doorV=undefined;cv=null;gate=null;$("arch").className="";reelOff();if(!special()){t0=performance.now();return reelOn()}
   if(!F){$("begin").classList.add("show");$("step").focus({preventScroll:true});return}
   F.quality(...(phone?[.8,.42,.55]:[1,.5]));F.sign(sign());fetchAll();line_up();doorAt=0;t0=performance.now();lastF=t0;raf=requestAnimationFrame(frame)}
 const offer=()=>{if(mode==="film"&&seg<0&&!opened1&&!$("begin").classList.contains("show")){$("begin").classList.add("show");$("step").focus({preventScroll:true})}};
-function frame(now){raf=0;if(mode!=="film")return;raf=requestAnimationFrame(frame);if(document.hidden)return;ft=now/1000;if(seg<0){
+function frame(now){raf=0;if(mode!=="film")return;raf=requestAnimationFrame(frame);if(document.hidden)return;if(R)return reel(now);ft=now/1000;if(seg<0){
     if(doorV===undefined){if(ready||now-t0>2500){doorV=clip("door");clip(REEL[0].k)}else return F.live("dawn",20+ft%600,{steps:phone?30:40})}
     if(doorV){if(doorV.bad){cut(doorV);doorV=null;if(opened1)return next(now)}else if(!doorV.go){F.live("dawn",20+ft%600,{steps:phone?30:40});if(doorV.readyState>=3){roll(doorV);doorAt=now}else if(now-t0>12000)doorV=null}
       else if(doorV.film){const v=doorV,c=v.currentTime;v.loop=false;$("veil").style.background="";$("veil").style.opacity=Math.max(.9-(now-doorAt)/1300,0);
@@ -177,12 +199,12 @@ function next(now=performance.now()){
   const n=seg;setTimeout(()=>{if(seg===n&&mode==="film"){ln.textContent=x.line;ln.classList.toggle("rt",!x.img&&!x.vid&&["work","money","travel","night"].includes(x.k));ln.classList.add("show")}},700);if(F&&REEL[seg+1])setTimeout(()=>F.ready(REEL[seg+1].k)&&F.warm(REEL[seg+1].k),2200);
   if(!F){clearTimeout(next.t);next.t=setTimeout(()=>next(),5000)}
 }
-function through(){if(opened1||seg>=0)return;$("begin").classList.remove("show");$("film").className="";if(doorV?.go){opened1=performance.now();return}if(!F||still()||!F.ready("door"))return next();opened1=performance.now();setTimeout(()=>F.warm("work"),300)}
-function arrive(fast){if(mode==="app")return;mode="app";strike();cv=null;cancelAnimationFrame(raf);raf=0;clearTimeout(next.t);const v=$("veil"),f=$("film");$("line").classList.remove("show");$("photo").classList.remove("show");$("begin").classList.remove("show");try{sessionStorage.setItem("atc-in","1")}catch(e){}
+function through(){if(opened1||seg>=0)return;$("begin").classList.remove("show");$("film").className="";if(R){if(!special()){opened1=performance.now();R.last=opened1;R.ask=opened1;if(!R.pic)R.v.play().catch(e=>{if(e.name==="NotAllowedError")pictures()});return}reelOff();doorV=null;if(F){F.sign(sign());fetchAll()}return next()}if(doorV?.go){opened1=performance.now();return}if(!F||still()||!F.ready("door"))return next();opened1=performance.now();setTimeout(()=>F.warm("work"),300)}
+function arrive(fast){if(mode==="app")return;mode="app";strike();reelOff();keepFilm();cv=null;cancelAnimationFrame(raf);raf=0;clearTimeout(next.t);const v=$("veil"),f=$("film");$("line").classList.remove("show");$("photo").classList.remove("show");$("begin").classList.remove("show");try{sessionStorage.setItem("atc-in","1")}catch(e){}
   $("bar").style.visibility="";$("app").inert=$("bar").inert=false;f.className="end";F?.quality(phone?.6:.62,phone?.6:.5);setSky();raf=requestAnimationFrame(skyLoop);hush();
   if(fast||still()){f.hidden=true;$("app").classList.remove("wait");setTimeout(finale,400);return}v.style.transition="none";v.style.background="";v.style.opacity=1;void v.offsetWidth;v.style.transition="opacity 1.5s";v.style.opacity=0;setTimeout(()=>$("app").classList.remove("wait"),250);setTimeout(()=>{f.hidden=true;v.style.transition="";finale()},1600)}
-$("step").onclick=e=>{e.stopPropagation();through()};$("skip").onclick=e=>{e.stopPropagation();arrive()};$("film").onclick=()=>{if(seg<0){if($("begin").classList.contains("show"))through()}else next()};
-addEventListener("keydown",e=>{if(mode!=="film")return;if(e.key==="Escape")arrive();else if(e.key==="ArrowRight"&&seg>=0)next()});
+$("step").onclick=e=>{e.stopPropagation();through()};$("skip").onclick=e=>{e.stopPropagation();arrive()};$("film").onclick=()=>{if(seg<0){if($("begin").classList.contains("show"))through()}else R?hop():next()};
+addEventListener("keydown",e=>{if(mode!=="film")return;if(e.key==="Escape")arrive();else if(e.key==="ArrowRight"&&seg>=0)R?hop():next()});
 // a soft generated pad, only when asked for
 let AC=null,gn=null;function hush(){if(gn){gn.gain.setTargetAtTime(0,AC.currentTime,.9);const a=AC;AC=gn=null;setTimeout(()=>a.close(),4500);$("snd").textContent="Sound off";$("snd").setAttribute("aria-pressed",false)}}
 $("snd").onclick=e=>{e.stopPropagation();if(AC)return hush();try{AC=new AudioContext();gn=AC.createGain();gn.gain.value=0;const lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=900;gn.connect(AC.destination);lp.connect(gn);const dl=AC.createDelay(2),fb=AC.createGain();dl.delayTime.value=.62;fb.gain.value=.45;lp.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(gn);

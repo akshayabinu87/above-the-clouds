@@ -30,7 +30,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #film{position:fixed;inset:0;z-index:40;color:#fff;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none}
 #film::before,#film::after{content:"";position:absolute;left:0;right:0;height:7.5vh;background:#0a0d1f;transition:transform 1.2s}#film::before{top:0}#film::after{bottom:0}
 #film.title::before,#film.end::before{transform:translateY(-100%)}#film.title::after,#film.end::after{transform:translateY(100%)}
-#photo{position:absolute;inset:0;background:center/cover;opacity:0}#photo.show{opacity:1;animation:drift 7s linear forwards}@keyframes drift{from{transform:scale(1.02)}to{transform:scale(1.13) translateX(-1.2%)}}
+#film{background:#e9b9c4 url("film.jpg") center/cover}@media(max-aspect-ratio:10/11){#film{background-image:url("v-film.jpg")}}#film.end{background:none}#reel{background:center/cover}#wait{position:absolute;z-index:2;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;border:3px solid #ffffff55;border-top-color:#fff;opacity:0;transition:opacity .3s;pointer-events:none}#wait.show{opacity:1;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
+#photo{position:absolute;inset:0;background:center/cover;opacity:0}#photo.over{z-index:1}#photo.show{opacity:1;animation:drift 7s linear forwards}@keyframes drift{from{transform:scale(1.02)}to{transform:scale(1.13) translateX(-1.2%)}}
 #clips video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}#clips video.show{opacity:1}#clips video[data-id="home.mp4"]{object-position:17% 50%}#clips video[data-id="work.mp4"]{object-position:74% 50%}#clips video[data-id="travel.mp4"]{object-position:46% 50%}
 /* the doorway in the clouds */
 #film{--w:clamp(150px,min(25vw,34vh),330px);--h:calc(var(--w)*1.72);--t:calc(46% - var(--h)/2)}
@@ -99,7 +100,7 @@ button:disabled{opacity:.45;cursor:default}
 </head>
 <body>
 <canvas id="cv" aria-hidden="true"></canvas>
-<div id="film" class="title"><div id="photo"></div><div id="clips"></div><div id="arch" aria-hidden="true"></div><div id="line" aria-live="polite"></div><div id="veil"></div><div id="begin"><p id="hello">Akshaya, 2027 is open.</p><button class="b" id="step">Step through</button></div><div id="segs" aria-hidden="true"></div><div class="top"><button class="b s" id="snd" aria-pressed="false">Sound off</button><button class="b s" id="skip">Skip</button></div></div>
+<div id="film" class="title"><div id="photo"></div><div id="clips"><video id="reel" muted playsinline preload="auto" disablepictureinpicture></video></div><div id="arch" aria-hidden="true"></div><div id="wait" aria-hidden="true"></div><div id="line" aria-live="polite"></div><div id="veil"></div><div id="begin"><p id="hello">Akshaya, 2027 is open.</p><button class="b" id="step">Step through</button></div><div id="segs" aria-hidden="true"></div><div class="top"><button class="b s" id="snd" aria-pressed="false">Sound off</button><button class="b s" id="skip">Skip</button></div></div>
 <div id="app" class="wait"><aside><div><div class="brand">Above the clouds</div><nav id="side" aria-label="Pages"></nav><button class="b p" data-a="quick" style="margin-top:14px">Add</button><button class="b s push" data-a="film">Play the film</button></div></aside><main id="main"></main></div>
 <nav id="bar" aria-label="Pages"></nav><div id="status" role="status"></div><dialog id="dlg"></dialog><dialog id="fin" aria-labelledby="finh"></dialog>
 <script src="kit.js"></script><script src="sets.js"></script><script src="film.js"></script><script src="app.js"></script>
